@@ -1,0 +1,8 @@
+{
+  "profiles": {
+    "AdventOfCode2026": {
+      "commandName": "Project",
+      "commandLineArgs": "-d 2 -s"
+    }
+  }
+}
