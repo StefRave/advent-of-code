@@ -80,9 +80,9 @@ public class Advent
     private static string GetInputName()
     {
         if (UseSampleData)
-            return @$"input\input{Day[0..2]} sample.txt";
+            return Path.Combine(AppContext.BaseDirectory, "input", $"input{Day[0..2]} sample.txt");
         else
-            return @$"input\input{Day[0..2]}.txt";
+            return Path.Combine(AppContext.BaseDirectory, "input", $"input{Day[0..2]}.txt");
     }
 
     private static void AssertAnswer(object result, int partNumber, object expected)

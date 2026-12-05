@@ -358,5 +358,8 @@ MigrationBackup/
 # Ionide (cross platform F# VS Code tools) working folder
 .ionide/
 
+# JetBrains IDE settings
+/.idea/
+
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
