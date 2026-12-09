@@ -59,17 +59,101 @@ public class Day07 : IAdvent
             if (notYet.Count == startInstructions)
                 break;
         }
-        
+
         if (vars.TryGetValue("SHOVEL", out shovelPos))
         {
             string answer1 = $"{shovelPos.x},{shovelPos.y}";
             Advent.AssertAnswer1(answer1, expected: "13254,10308", sampleExpected: "10185,13797");
         }
-        if (vars.TryGetValue("X", out var xPos))
+        if (Advent.UseSampleData)
+            return;
+
+        // X is only determined by all instructions together, so step-by-step propagation can't reach it
+        var xPos = Relax(Parse(input))["X"];
+        string answer2 = $"{Math.Round(xPos[0])},{Math.Round(xPos[1])}";
+        Advent.AssertAnswer2(answer2, expected: "16192,19655");
+    }
+
+    private static Dictionary<string, double[]> Relax(IEnumerable<Instr> instrs)
+    {
+        var list = instrs.ToList();
+        var fixedPos = list.OfType<AtInstr>().ToDictionary(a => a.Name, a => new double[] { a.Pos.x, a.Pos.y });
+        var pos = new Dictionary<string, double[]>(fixedPos);
+        double[] P(string n) => pos.TryGetValue(n, out var p) ? p : pos[n] = [15000, 15000];
+        double maxErr = 0;
+
+        // Nudge the non-fixed locations so that sum(w * pos) == target holds
+        void Fix((string name, double w)[] terms, double[] target)
         {
-            string answer2 = $"{xPos.x},{xPos.y}";
-            Advent.AssertAnswer2(answer2, expected: "1", sampleExpected: "");
+            var movable = terms.Where(t => !fixedPos.ContainsKey(t.name)).ToArray();
+            double norm = movable.Sum(t => t.w * t.w);
+            for (int i = 0; i < 2; i++)
+            {
+                double err = terms.Sum(t => t.w * P(t.name)[i]) - target[i];
+                maxErr = Math.Max(maxErr, Math.Abs(err));
+                foreach (var t in movable)
+                    P(t.name)[i] -= err * t.w / norm;
+            }
         }
+
+        do
+        {
+            maxErr = 0;
+            foreach (var instr in list)
+                switch (instr)
+                {
+                    case FromInstr f: Fix([(f.Name, 1), (f.From, -1)], [f.Delta.x, f.Delta.y]); break;
+                    case BetweenInstr b: Fix([(b.Name, 2), (b.A, -1), (b.B, -1)], [0, 0]); break;
+                }
+        } while (maxErr > 1e-3);
+        return pos;
+    }
+
+    private static List<Instr> RelevantFor(string target, IEnumerable<Instr> instrs, Dictionary<string, V2> vars)
+    {
+        IEnumerable<string> Unknowns(Instr instr) =>
+            (instr switch
+            {
+                AtInstr a => [a.Name],
+                FromInstr f => [f.Name, f.From],
+                BetweenInstr b => new[] { b.Name, b.A, b.B },
+            }).Where(n => !vars.ContainsKey(n)).Distinct();
+
+        // An unknown used by only one instruction just absorbs that instruction, so it can't help find the target
+        var list = instrs.ToList();
+        int before;
+        do
+        {
+            before = list.Count;
+            var counts = list.SelectMany(Unknowns).CountBy(n => n).ToDictionary();
+            list = list.Where(i => Unknowns(i).All(n => n == target || counts[n] > 1)).ToList();
+        } while (list.Count != before);
+
+        var reached = new HashSet<string> { target };
+        var result = new List<Instr>();
+        bool grew = true;
+        while (grew)
+        {
+            grew = false;
+            foreach (var instr in list.Where(i => !result.Contains(i) && Unknowns(i).Any(reached.Contains)).ToList())
+            {
+                result.Add(instr);
+                reached.UnionWith(Unknowns(instr));
+                grew = true;
+            }
+        }
+        return list.Where(result.Contains).ToList();
+    }
+
+    private static string Format(Instr instr, Dictionary<string, V2> vars)
+    {
+        string N(string name) => vars.TryGetValue(name, out var p) ? $"{p.x},{p.y}" : name;
+        return instr switch
+        {
+            AtInstr a => $"{a.Name} is at {a.Pos.x},{a.Pos.y}",
+            FromInstr f => $"{N(f.Name)} is {f.Delta.x:+0;-0;+0},{f.Delta.y:+0;-0;+0} from {N(f.From)}",
+            BetweenInstr b => $"{N(b.Name)} is between {N(b.A)} and {N(b.B)}",
+        };
     }
 
     private static Queue<Instr> Parse(string[] input)

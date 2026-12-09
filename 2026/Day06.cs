@@ -12,7 +12,6 @@ public class Day06 : IAdvent
             .ToArray();
         
         var connectionsPerPoint = GetConnectionsPerPoint(input);
-        Console.WriteLine($" Points: {connectionsPerPoint.Count}");
         
         var pointsReduced = connectionsPerPoint.ToDictionary(p => p.Key, p => p.Value.ToHashSet());
         while (pointsReduced.Count > 1)
@@ -23,15 +22,11 @@ public class Day06 : IAdvent
         Advent.AssertAnswer1(answer1, expected: 987, sampleExpected: 6);
 
         var con4 = connectionsPerPoint.Where(kv => kv.Value.Count == 4).ToArray();
-        // Console.WriteLine($"Count: {con4.Length} {con4.First().Key}");
 
 
         var twoAway = GetTwoAway(connectionsPerPoint);
         
         var corners = connectionsPerPoint.Where(kv => kv.Value.Count == 2).ToArray();;
-        foreach (var p in corners)
-            Console.WriteLine($"Corner {p.Key}: {string.Join(',', p.Value)}");
-        Console.WriteLine();
 
         var pointPos = new Dictionary<int, V2>();
         var coordsKey = new Dictionary<V2, int>();
@@ -60,7 +55,6 @@ public class Day06 : IAdvent
                 horVert = straight;
             else
             {
-                Console.WriteLine($"  {index}");
                 dirIndex = (dirIndex + 1) % allDirs.Length;
                 index = 0;
             }
@@ -72,10 +66,35 @@ public class Day06 : IAdvent
         }
         while (true);
         
-        Console.WriteLine($"Corner points: {pointPos.Count} {coordsKey.Count} {connectionsPerPoint.Count}");
+        var targets = Advent.UseSampleData
+            ? new Dictionary<int, V2> { [1] = (11, 20), [2] = (10, 22), [3] = (12, 20) }
+            : new Dictionary<int, V2> { [1] = (47, 30), [2] = (29, 59), [3] = (56, 35) };
+        int queryId = Advent.UseSampleData ? 7 : 2026;
 
-        int answer2 = 0;
-        Advent.AssertAnswer2(answer2, expected: 2, sampleExpected: 22);
+        Func<V2, V2>[] transforms =
+        [
+            p => new V2(p.x, p.y),
+            p => new V2(-p.y, p.x),
+            p => new V2(-p.x, -p.y),
+            p => new V2(p.y, -p.x),
+            p => new V2(-p.x, p.y),
+            p => new V2(p.y, p.x),
+            p => new V2(p.x, -p.y),
+            p => new V2(-p.y, -p.x),
+        ];
+
+        V2 answer2 = V2.V0;
+        foreach (var t in transforms)
+        {
+            var offset = targets[1] - t(pointPos[1]);
+            if (targets.All(kv => t(pointPos[kv.Key]) + offset == kv.Value))
+            {
+                answer2 = t(pointPos[queryId]) + offset;
+                break;
+            }
+        }
+
+        Advent.AssertAnswer2($"{answer2.x},{answer2.y}", expected: "31,53", sampleExpected: "12,22");
     }
 
     private Dictionary<int, HashSet<int>> RemoveWithLessThanFourConnections(Dictionary<int, HashSet<int>> connectionsPerPoint)

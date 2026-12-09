@@ -1,0 +1,45 @@
+{
+    // Use IntelliSense to learn about possible attributes.
+    // Hover to view descriptions of existing attributes.
+    // For more information, visit: https://go.microsoft.com/fwlink/?linkid=830387
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "AdventOfCode 2026",
+            "type": "coreclr",
+            "request": "launch",
+            "preLaunchTask": "build 2026",
+            "program": "${workspaceFolder}/2026/bin/Debug/net10.0/AdventOfCode2026.dll",
+            "args": [
+                "-d",
+                "${input:day}"
+            ],
+            "cwd": "${workspaceFolder}/2026",
+            "console": "integratedTerminal",
+            "stopAtEntry": false
+        },
+        {
+            "name": "AdventOfCode 2026 (Sample)",
+            "type": "coreclr",
+            "request": "launch",
+            "preLaunchTask": "build 2026",
+            "program": "${workspaceFolder}/2026/bin/Debug/net10.0/AdventOfCode2026.dll",
+            "args": [
+                "-d",
+                "${input:day}",
+                "-s"
+            ],
+            "cwd": "${workspaceFolder}/2026",
+            "console": "integratedTerminal",
+            "stopAtEntry": false
+        }
+    ],
+    "inputs": [
+        {
+            "id": "day",
+            "type": "promptString",
+            "description": "Day number to run (e.g. 6)",
+            "default": "6"
+        }
+    ]
+}
